@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Smart Trap – Sistema Inteligente de Monitoramento de Vetores</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sistema de vigilância epidemiológica de vetores com IA">
+
+<!-- Fontes e bibliotecas -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body>
+
+<!-- TELA DE LOGIN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="logo-container">
+      <div class="logo-scientific">
+        <img src="logo.png" alt="Logo-smart-trap">
+      </div>
+      <h1>Smart Trap</h1>
+      <p class="login-subtitle">Sistema Inteligente de Vigilância Entomológica</p>
+    </div>
+    
+    <div class="input-group">
+      <label for="codigo"><i class="fas fa-key"></i> Código de Acesso</label>
+      <input type="text" id="codigo" placeholder="Ex: ST-2024-001">
+    </div>
+    
+    <div class="input-group">
+      <label for="senha"><i class="fas fa-lock"></i> Senha</label>
+      <input type="password" id="senha" placeholder="••••••••">
+    </div>
+    
+    <button class="login-btn" onclick="fazerLogin()">
+      <i class="fas fa-sign-in-alt"></i> Acessar Sistema
+    </button>
+    
+    <p style="margin-top: 20px; font-size: 14px; color: var(--gray-600);">
+      <i class="fas fa-info-circle"></i> Use <strong>admin</strong> / <strong>1234</strong> para teste
+    </p>
+  </div>
+</div>
+
+<!-- DASHBOARD PRINCIPAL -->
+<div class="dashboard" id="dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="brand-section">
+      <div class="brand-icon">
+        <img src="logo.png" alt="logo-smart-trap">
+      </div>
+      <div class="brand-text">
+        <h1>Smart Trap Dashboard</h1>
+        <p>Monitoramento Epidemiológico em Tempo Real</p>
+      </div>
+    </div>
+    
+    <div class="header-actions">
+      <div class="btn-icon" title="Atualizar dados">
+        <i class="fas fa-sync-alt"></i>
+      </div>
+      <div class="btn-icon" title="Notificações">
+        <i class="fas fa-bell"></i>
+      </div>
+      <button class="export-btn" onclick="exportPDF()">
+        <i class="fas fa-file-pdf"></i> Gerar Relatório
+      </button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon-container kpi-icon-1">
+        <i class="fas fa-bug"></i>
+      </div>
+      <div class="kpi-content">
+        <h3>Capturas Totais (24h)</h3>
+        <div class="kpi-value">142</div>
+        <div class="kpi-trend trend-up">
+          <i class="fas fa-arrow-up"></i> 12% vs. período anterior
+        </div>
+      </div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-icon-container kpi-icon-2">
+        <i class="fas fa-map-marker-alt"></i>
+      </div>
+      <div class="kpi-content">
+        <h3>Armadilhas Ativas</h3>
+        <div class="kpi-value">18</div>
+        <div class="kpi-trend trend-up">
+          <i class="fas fa-check-circle"></i> 100% operacionais
+        </div>
+      </div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-icon-container kpi-icon-3">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="kpi-content">
+        <h3>Alertas Ativos</h3>
+        <div class="kpi-value">5</div>
+        <div class="kpi-trend trend-up">
+          <i class="fas fa-arrow-up"></i> 2 novos hoje
+        </div>
+      </div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-icon-container kpi-icon-4">
+        <i class="fas fa-chart-line"></i>
+      </div>
+      <div class="kpi-content">
+        <h3>Taxa de Detecção</h3>
+        <div class="kpi-value">94.7%</div>
+        <div class="kpi-trend trend-up">
+          <i class="fas fa-arrow-up"></i> +3.2% esta semana
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="charts-section">
+    <div class="chart-card">
+      <h2><i class="fas fa-chart-line"></i> Tendência de Capturas (Últimos 30 Dias)</h2>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <h2><i class="fas fa-chart-pie"></i> Distribuição por Espécie</h2>
+      <div class="chart-container">
+        <canvas id="speciesChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alertas -->
+  <div class="alerts-card">
+    <div class="alerts-header">
+      <h2><i class="fas fa-exclamation-circle"></i> Alertas Epidemiológicos</h2>
+      <div class="alert-badge">5 Alertas Ativos</div>
+    </div>
+    
+    <div class="alert-item alert-critical">
+      <div class="alert-icon">
+        <i class="fas fa-skull-crossbones"></i>
+      </div>
+      <div class="alert-content">
+        <h4>ALERTA: Aumento de Flebotomíneos - Zona Norte</h4>
+        <p>Incremento de 240% na captura de Lutzomyia longipalpis. Risco elevado para transmissão de Leishmaniose Visceral.</p>
+        <div class="alert-meta">
+          <span><i class="far fa-clock"></i> Detectado hoje às 08:42</span>
+          <span><i class="fas fa-map-pin"></i> Coordenadas: -23.5505, -46.6333</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="alert-item alert-warning">
+      <div class="alert-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="alert-content">
+        <h4>Aedes aegypti acima do limite de segurança</h4>
+        <p>Densidade de 4.2 mosquitos/armadilha. Limiar de segurança: 2.0. Recomenda-se intensificação de controle.</p>
+        <div class="alert-meta">
+          <span><i class="far fa-clock"></i> Há 2 dias</span>
+          <span><i class="fas fa-map-pin"></i> Setor Leste</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="alert-item alert-info">
+      <div class="alert-icon">
+        <i class="fas fa-info-circle"></i>
+      </div>
+      <div class="alert-content">
+        <h4>Baixa eficiência em armadilha #12</h4>
+        <p>Capturas 65% abaixo da média do setor. Verificar localização e atrativos.</p>
+        <div class="alert-meta">
+          <span><i class="far fa-clock"></i> Há 3 dias</span>
+          <span><i class="fas fa-map-pin"></i> Armadilha #12</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela de Dados -->
+  <div class="data-table-container">
+    <h2><i class="fas fa-table"></i> Dados Detalhados por Armadilha</h2>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID Armadilha</th>
+            <th>Localização</th>
+            <th>Espécie Principal</th>
+            <th>Capturas (24h)</th>
+            <th>Temperatura Média</th>
+            <th>Umidade</th>
+            <th>Risco</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>ST-001</strong></td>
+            <td>Zona Norte - Parque</td>
+            <td><span class="species-tag">Lutzomyia longipalpis</span></td>
+            <td>42</td>
+            <td>26.4°C</td>
+            <td>78%</td>
+            <td class="risk-high">Alto</td>
+            <td><span style="color: var(--success);"><i class="fas fa-circle"></i> Ativa</span></td>
+          </tr>
+          <tr>
+            <td><strong>ST-002</strong></td>
+            <td>Centro - Praça</td>
+            <td><span class="species-tag">Aedes aegypti</span></td>
+            <td>28</td>
+            <td>25.8°C</td>
+            <td>72%</td>
+            <td class="risk-medium">Médio</td>
+            <td><span style="color: var(--success);"><i class="fas fa-circle"></i> Ativa</span></td>
+          </tr>
+          <!-- Mais linhas... -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- RELATÓRIO CIENTÍFICO (PDF) -->
+<div id="pdfReport" style="display: none;">
+  <div class="report-header">
+    <div class="report-logo">
+      <img src="logo.png" alt="logo-smart-trap">
+    </div>
+    <h1 class="report-title">Relatório Científico de Vigilância Entomológica</h1>
+    <p class="report-subtitle">Smart Trap - Sistema Inteligente de Monitoramento de Vetores</p>
+    
+    <div class="report-meta">
+      <div><strong>Período:</strong> 01 a 31 de Outubro de 2024</div>
+      <div><strong>Gerado em:</strong> <span id="reportDate"></span></div>
+      <div><strong>Código:</strong> ST-RP-2024-10-001</div>
+    </div>
+  </div>
+
+  <div class="report-section">
+    <h2>Resumo Executivo</h2>
+    <p class="report-text">
+      Este relatório apresenta os resultados do monitoramento entomológico realizado através do sistema Smart Trap 
+      durante o período de 01 a 31 de outubro de 2024. O sistema registrou um total de <strong>2.847 capturas</strong> 
+      de vetores, representando um aumento de <strong>18,4%</strong> em relação ao mês anterior. 
+      Foram identificadas <strong>12 espécies</strong> de importância epidemiológica, com destaque para 
+      <em>Lutzomyia longipalpis</em> e <em>Aedes aegypti</em>.
+    </p>
+    
+    <div class="report-highlights">
+      <ul>
+        <li><strong>2.847</strong> vetores capturados no período</li>
+        <li><strong>5 alertas</strong> epidemiológicos emitidos</li>
+        <li><strong>18 armadilhas</strong> em operação contínua</li>
+        <li><strong>94,7%</strong> de eficiência média do sistema</li>
+        <li><strong>Zona Norte</strong> apresenta maior densidade vetorial</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="report-section">
+    <h2>Metodologia</h2>
+    <h3>Desenho do Estudo</h3>
+    <p class="report-text">
+      O monitoramento foi realizado através de 18 armadilhas inteligentes distribuídas estrategicamente 
+      em 6 setores da área de estudo. Cada armadilha é equipada com sensores de temperatura, umidade 
+      e câmera de alta resolução para identificação automática de espécies.
+    </p>
+    
+    <h3>Análise de Dados</h3>
+    <p class="report-text">
+      Os dados foram processados utilizando algoritmos de machine learning para identificação específica 
+      e análise temporal. A validação taxonômica foi realizada semanalmente por entomologistas do 
+      Laboratório de Referência.
+    </p>
+  </div>
+
+  <div class="report-section">
+    <h2>Resultados</h2>
+    
+    <div class="figure-container">
+      <div class="chart-container">
+        <canvas id="pdfTrendChart"></canvas>
+      </div>
+      <div class="figure-title">Figura 1: Tendência de Capturas ao Longo do Período de Estudo</div>
+      <div class="figure-caption">Eixo Y representa número de capturas diárias; Eixo X representa dias do mês.</div>
+    </div>
+    
+    <div class="figure-container">
+      <div class="chart-container">
+        <canvas id="pdfSpeciesChart"></canvas>
+      </div>
+      <div class="figure-title">Figura 2: Distribuição Percentual por Espécie</div>
+      <div class="figure-caption">Dados agregados do período total de monitoramento.</div>
+    </div>
+    
+    <h3>Principais Achados</h3>
+    <p class="report-text">
+      1. A espécie <em>Lutzomyia longipalpis</em> representou <strong>38,2%</strong> do total de capturas, 
+      com pico observado na segunda semana de outubro.<br><br>
+      
+      2. Foram registradas <strong>5 situações</strong> que ultrapassaram os limiares de segurança 
+      estabelecidos pelo Ministério da Saúde.<br><br>
+      
+      3. A correlação entre temperatura média (>26°C) e aumento na densidade de <em>Aedes aegypti</em> 
+      foi estatisticamente significativa (p < 0,05).
+    </p>
+  </div>
+
+  <div class="report-section">
+    <h2>Discussão</h2>
+    <p class="report-text">
+      Os resultados indicam uma situação epidemiológica que requer atenção especial na Zona Norte, 
+      onde a densidade de flebotomíneos atingiu níveis considerados de risco para transmissão de 
+      Leishmaniose Visceral. O aumento observado nas capturas de <em>Aedes aegypti</em> coincide 
+      com o período de elevação das temperaturas, padrão esperado para a espécie.
+    </p>
+    
+    <p class="report-text">
+      A eficiência do sistema Smart Trap (94,7%) demonstra a viabilidade do monitoramento automatizado 
+      como ferramenta complementar às atividades tradicionais de vigilância entomológica.
+    </p>
+  </div>
+
+  <div class="report-section">
+    <h2>Conclusões e Recomendações</h2>
+    <h3>Conclusões</h3>
+    <p class="report-text">
+      1. Há evidências de aumento na densidade vetorial de espécies de importância médica na área estudada.<br>
+      2. O sistema Smart Trap mostrou-se eficaz na detecção precoce de alterações na dinâmica populacional.<br>
+      3. A Zona Norte requer intervenções imediatas de controle vetorial.
+    </p>
+    
+    <h3>Recomendações</h3>
+    <p class="report-text">
+      1. Intensificar as ações de controle na Zona Norte, com foco em <em>Lutzomyia longipalpis</em>.<br>
+      2. Manter o monitoramento contínuo e expandir a rede de armadilhas em áreas periféricas.<br>
+      3. Realizar atividade de educação em saúde nas comunidades com maior risco.
+    </p>
+  </div>
+
+  <div class="report-footer">
+    <p>© 2024 Smart Trap - Sistema Inteligente de Vigilância de Vetores</p>
+    <p>Este é um documento técnico-científico gerado automaticamente. Para dúvidas, contate: lab.entomologia@smarttrap.br</p>
+    
+    <div class="signature-area">
+      <div class="signature-line">
+        ________________________________<br>
+        <strong>Dr. Ana Silva</strong><br>
+        Coordenadora de Entomologia
+      </div>
+      <div class="signature-line">
+        ________________________________<br>
+        <strong>Prof. Carlos Mendes</strong><br>
+        Consultor Epidemiológico
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
